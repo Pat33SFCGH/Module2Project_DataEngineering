@@ -8,17 +8,23 @@ conda env update -f environment.yml
 conda activate instacart-dbt
 pip install -r requirements.txt
 ```
-[environment](/instacart/assets/environment.yml)
+[environment](./assets/environment.yml)
 
 
 Download the csv files from https://www.kaggle.com/datasets/psparks/instacart-market-basket-analysis/data
 
-[Schema](/instacart/assets/instacart_erd.png)
+[Schema](./assets/instacart_erd.png)
 
 
 ## Orchestration
 
 Transform the csv files to tables in DuckDB by DBT. 
+
+[Process](./assets/process.jpg)
+
+```
+conda activate instacart-dbt
+```
 
 ```
 dbt init instacart_duckdb
@@ -50,3 +56,58 @@ Need help? Don't hesitate to reach out to us via GitHub issues or on Slack:
 Happy modeling!
 ```
 
+
+Enter instacart_duckdb
+```
+cd instacart_duckdb
+```
+
+Setup folders as follows:
+
+![Folders](./assets/folders.jpg)
+
+Edit profiles.yml as follows:
+```
+instacart_duckdb:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: 'instacart.duckdb'
+      threads: 4
+```
+
+
+```
+dbt debug
+dbt run
+dbt test
+```
+
+## Business case
+
+Operations & Staffing (Orders by Day of Week):
+
+```
+Identifies peak shopping days (typically Sunday and Monday) so Instacart can forecast shopper supply, delivery driver capacity, and surge pricing.
+```
+
+Inventory & Merchandising (Top 10 Departments): 
+
+```
+Highlights core volume drivers (like Produce and Dairy/Eggs) to prioritize warehouse stock and homepage placement.
+```
+
+Platform Stickiness (Avg User Reorder Rate): 
+
+```
+Tracks baseline customer habit strength across the platform.
+```
+
+## Dashboard
+
+```
+streamlit run app.py
+```
+
+[InstacartDashboard](./assets/dashboard.jpg)
