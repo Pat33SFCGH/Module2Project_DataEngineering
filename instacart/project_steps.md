@@ -16,7 +16,7 @@ Download the csv files from https://www.kaggle.com/datasets/psparks/instacart-ma
 [Schema](./assets/instacart_erd.png)
 
 
-## Orchestration
+## Pipeline
 
 Transform the csv files to tables in DuckDB by DBT. 
 
