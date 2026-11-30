@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: "Cleaned orders table from raw CSV"
+    columns:
+      - name: order_id
+        tests:
+          - unique
+          - not_null
+      - name: user_id
+        tests:
+          - not_null
+
+  - name: stg_order_products
+    description: "32M-row junction table mapping products to orders"
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+
+  - name: stg_products
+    description: "Product catalog lookup table"
+    columns:
+      - name: product_id
+        tests:
+          - unique
+          - not_null
+      - name: aisle_id
+        tests:
+          - relationships:
+              to: ref('stg_aisles')
+              field: aisle_id
+      - name: department_id
+        tests:
+          - relationships:
+              to: ref('stg_departments')
+              field: department_id
+
+  - name: stg_aisles
+    description: "Aisle lookup table"
+    columns:
+      - name: aisle_id
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_departments
+    description: "Department lookup table"
+    columns:
+      - name: department_id
+        tests:
+          - unique
+          - not_null

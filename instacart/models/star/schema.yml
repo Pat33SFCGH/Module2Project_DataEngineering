@@ -1,0 +1,129 @@
+version: 2
+
+models:
+  - name: dim_products
+    description: "Master product dimension enriched with human-readable aisle and department names."
+    columns:
+      - name: product_id
+        description: "Primary key for unique products."
+        tests:
+          - unique
+          - not_null
+      - name: product_name
+        description: "Cleaned name of the product."
+        tests:
+          - not_null
+      - name: aisle_id
+        description: "Foreign key identifier for the store aisle."
+        tests:
+          - not_null
+      - name: aisle_name
+        description: "Cleaned name of the store aisle."
+        tests:
+          - not_null
+      - name: department_id
+        description: "Foreign key identifier for the store department."
+        tests:
+          - not_null
+      - name: department_name
+        description: "Cleaned name of the store department."
+        tests:
+          - not_null
+
+  - name: dim_users
+    description: "Customer behavioral dimension aggregated from lifetime order history."
+    columns:
+      - name: user_id
+        description: "Primary key for unique customers."
+        tests:
+          - unique
+          - not_null
+      - name: total_orders
+        description: "Total number of orders placed by the user."
+        tests:
+          - not_null
+      - name: total_items_purchased
+        description: "Cumulative count of items ordered across all orders."
+        tests:
+          - not_null
+      - name: avg_basket_size
+        description: "Average number of items per order for this user."
+      - name: total_reordered_items
+        description: "Total count of items that were reorders."
+      - name: user_reorder_rate_pct
+        description: "Percentage of total items purchased that were reorders."
+      - name: avg_days_between_orders
+        description: "Average days elapsed between consecutive orders."
+      - name: customer_segment
+        description: "Behavioral tier (Power Shopper, Regular, or Casual)."
+        tests:
+          - accepted_values:
+              values: ['Power Shopper', 'Regular', 'Casual']
+
+  - name: fct_orders
+    description: "Order-level fact table containing timing attributes and pre-aggregated basket totals."
+    columns:
+      - name: order_id
+        description: "Primary key for each order."
+        tests:
+          - unique
+          - not_null
+      - name: user_id
+        description: "Foreign key linking to dim_users."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_users')
+              field: user_id
+      - name: eval_set
+        description: "Dataset partition (prior, train, or test)."
+        tests:
+          - accepted_values:
+              values: ['prior', 'train', 'test']
+      - name: order_number
+        description: "Sequence number of the order for this user (1 = first order)."
+        tests:
+          - not_null
+      - name: order_dow
+        description: "Day of the week the order was placed (0-6)."
+      - name: order_day_name
+        description: "Human-readable day of the week (Sunday-Saturday)."
+      - name: order_hour_of_day
+        description: "Hour of the day the order was placed (0-23)."
+      - name: days_since_prior_order
+        description: "Days since the previous order (NULL for first orders)."
+      - name: is_first_order
+        description: "Boolean flag indicating whether order_number equals 1."
+      - name: total_items
+        description: "Total count of products in the order."
+      - name: reordered_items
+        description: "Count of products in the order that were previously ordered by the user."
+
+  - name: fct_order_items
+    description: "32M-row line-item fact table representing every product added to an order."
+    columns:
+      - name: order_id
+        description: "Foreign key linking to fct_orders."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('fct_orders')
+              field: order_id
+      - name: user_id
+        description: "Foreign key linking to dim_users."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_users')
+              field: user_id
+      - name: product_id
+        description: "Foreign key linking to dim_products."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_products')
+              field: product_id
+      - name: add_to_cart_order
+        description: "Order in which each product was added to the cart."
+      - name: is_reordered
+        description: "Boolean flag indicating whether the product was previously ordered by this user."
