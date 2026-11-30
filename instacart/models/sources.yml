@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: raw_instacart
+    meta:
+      external_location: "read_csv('data/{name}.csv', auto_detect=true, header=true)"
+    tables:
+      - name: orders
+      - name: order_products
+      - name: products
+      - name: aisles
+      - name: departments
