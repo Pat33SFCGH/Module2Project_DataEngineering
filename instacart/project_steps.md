@@ -98,12 +98,6 @@ Inventory & Merchandising (Top 10 Departments):
 Highlights core volume drivers (like Produce and Dairy/Eggs) to prioritize warehouse stock and homepage placement.
 ```
 
-Platform Stickiness (Avg User Reorder Rate): 
-
-```
-Tracks baseline customer habit strength across the platform.
-```
-
 ## Dashboard
 
 ```
