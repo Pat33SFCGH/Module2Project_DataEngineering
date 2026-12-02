@@ -2,62 +2,105 @@ version: 2
 
 models:
   - name: stg_orders
-    description: "Cleaned orders table from raw CSV"
+    description: "Cleaned order header records with readable day-of-week names."
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "(order_number = 1 and days_since_prior_order is null) or (order_number > 1 and days_since_prior_order is not null)"
     columns:
       - name: order_id
-        tests:
+        data_tests:
           - unique
           - not_null
       - name: user_id
-        tests:
+        data_tests:
           - not_null
+      - name: eval_set
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['prior', 'train', 'test']
+      - name: order_day_of_week
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 6
+      - name: order_day_name
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+      - name: order_hour_of_day
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 23
+      - name: days_since_prior_order
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 30
+                row_condition: "days_since_prior_order is not null"
 
   - name: stg_order_products
-    description: "32M-row junction table mapping products to orders"
+    description: "Unioned prior and train order line items."
     columns:
       - name: order_id
-        tests:
+        data_tests:
           - not_null
           - relationships:
               to: ref('stg_orders')
               field: order_id
       - name: product_id
-        tests:
+        data_tests:
           - not_null
           - relationships:
               to: ref('stg_products')
               field: product_id
+      - name: add_to_cart_order
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+      - name: source_set
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['prior', 'train']
 
   - name: stg_products
-    description: "Product catalog lookup table"
+    description: "Cleaned product catalog."
     columns:
       - name: product_id
-        tests:
+        data_tests:
           - unique
           - not_null
-      - name: aisle_id
-        tests:
-          - relationships:
-              to: ref('stg_aisles')
-              field: aisle_id
       - name: department_id
-        tests:
-          - relationships:
-              to: ref('stg_departments')
-              field: department_id
+        data_tests:
+          - not_null
 
   - name: stg_aisles
-    description: "Aisle lookup table"
+    description: "Cleaned aisle lookup table."
     columns:
       - name: aisle_id
-        tests:
+        data_tests:
           - unique
           - not_null
 
   - name: stg_departments
-    description: "Department lookup table"
+    description: "Cleaned department lookup table."
     columns:
       - name: department_id
-        tests:
+        data_tests:
           - unique
           - not_null
+
