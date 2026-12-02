@@ -1,6 +1,8 @@
-{{ config(materialized='table') }}
+with source as (
+    select * from {{ source('instacart', 'departments') }}
+)
 
 select
-    department_id::integer as department_id,
-    department::text as department
-from {{ source('raw_instacart', 'departments') }}
+    cast(department_id as integer) as department_id,
+    cast(department as string) as department_name
+from source

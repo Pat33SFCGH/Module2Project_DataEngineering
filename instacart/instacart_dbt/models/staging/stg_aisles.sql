@@ -1,6 +1,8 @@
-{{ config(materialized='table') }}
+with source as (
+    select * from {{ source('instacart', 'aisles') }}
+)
 
 select
-    aisle_id::integer as aisle_id,
-    aisle::text as aisle
-from {{ source('raw_instacart', 'aisles') }}
+    cast(aisle_id as integer) as aisle_id,
+    cast(aisle as string) as aisle_name
+from source
