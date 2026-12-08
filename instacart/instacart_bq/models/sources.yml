@@ -1,12 +1,12 @@
 version: 2
 
 sources:
-  - name: raw_instacart
-    meta:
-      external_location: "read_csv('data/{name}.csv', auto_detect=true, header=true)"
+  - name: instacart
+    schema: raw_instacart # The dataset where you uploaded your CSVs
     tables:
       - name: orders
-      - name: order_products
+      - name: order_products__prior
+      - name: order_products__train
       - name: products
       - name: aisles
       - name: departments
