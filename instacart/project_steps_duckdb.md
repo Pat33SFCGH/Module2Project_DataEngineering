@@ -20,7 +20,7 @@ Download the csv files from https://www.kaggle.com/datasets/psparks/instacart-ma
 
 Transform the csv files to tables in DuckDB by DBT. 
 
-[Process](./assets/process.jpg)
+[Process](./assets/data-pipeline.jpg)
 
 ```
 conda activate instacart-dbt
