@@ -1,9 +1,10 @@
 # fct_, dim_ Relationship Diagram
 
 # Script
-// ---------------------------------------------------------------------------
+```
+// ----------------------
 // 1. DIMENSION: Products
-// ---------------------------------------------------------------------------
+// ----------------------
 Table "dim_products" {
   "product_id" integer [PK]
   "product_name" text
@@ -13,9 +14,9 @@ Table "dim_products" {
   "department_name" text
 }
 
-// ---------------------------------------------------------------------------
+// ------------------------------------
 // 2. FACT: Orders (Order-level ledger)
-// ---------------------------------------------------------------------------
+// ------------------------------------
 Table "fct_orders" {
   "order_id" integer [PK]
   "user_id" integer
@@ -30,9 +31,9 @@ Table "fct_orders" {
   "reorder_ratio_pct" float
 }
 
-// ---------------------------------------------------------------------------
+// ------------------------------------------
 // 3. FACT: Order Products (Line-item ledger)
-// ---------------------------------------------------------------------------
+// ------------------------------------------
 Table "fct_order_products" {
   "order_id" integer
   "product_id" integer
@@ -53,12 +54,15 @@ Table "fct_order_products" {
   Note: 'Composite primary key: (order_id, product_id)'
 }
 
-// ---------------------------------------------------------------------------
+// -------------
 // RELATIONSHIPS
-// ---------------------------------------------------------------------------
+// -------------
 
 // 1. Each line item in fct_order_products belongs to exactly one parent order in fct_orders
 Ref: fct_order_products.order_id > fct_orders.order_id
 
 // 2. Each line item in fct_order_products maps to exactly one product in dim_products
 Ref: fct_order_products.product_id > dim_products.product_id
+```
+
+![fct_,dim_ diagram](./assets/instacart_fctdim.png)
