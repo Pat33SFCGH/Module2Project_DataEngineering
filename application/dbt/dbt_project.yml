@@ -1,0 +1,15 @@
+name: 'instacart_dbt'
+version: '1.0.0'
+config-version: 2
+
+profile: 'instacart_bigquery'
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+
+# Bronze to Silver
+models:
+  instacart_dbt:
+    silver:
+      +schema: "{{ env_var('DBT_BQ_DATASET_SILVER', 'instacart_silver') }}"
+      +materialized: table
