@@ -1,0 +1,70 @@
+﻿Table,Column,Test / Expectation,Status,Failed Rows,Duration (s),Message
+aisles,aisle,Ensures aisle value matches column STRING datatype.,PASS,0,2.6,Passed
+aisles,aisle,Ensures aisle is unique. No duplicate.,PASS,0,2.46,Passed
+aisles,aisle,Ensures aisle is not null.,PASS,0,1.57,Passed
+aisles,aisle,Ensures aisle is not an empty string.,PASS,0,1.61,Passed
+aisles,aisle,Ensures aisle is in Title Capitalized.,FAIL,134,1.6,"Got 134 results, configured to fail if != 0"
+aisles,aisle,Ensures aisle do not have whitespace.,PASS,0,1.5,Passed
+aisles,aisle_id,Ensures aisle_id value matches column INT64 datatype.,PASS,0,2.72,Passed
+aisles,aisle_id,Ensures aisle_id is unique. No duplicate.,PASS,0,1.68,Passed
+aisles,aisle_id,Ensures aisle_id is not null.,PASS,0,1.61,Passed
+departments,department,Ensures department value matches column STRING datatype.,PASS,0,2.57,Passed
+departments,department,Ensures department is unique. No duplicate.,PASS,0,1.59,Passed
+departments,department,Ensures department is not null.,PASS,0,1.58,Passed
+departments,department,Ensures department is not an empty string.,PASS,0,2.05,Passed
+departments,department,Ensures department is in Title Capitalized.,FAIL,21,1.78,"Got 21 results, configured to fail if != 0"
+departments,department,Ensures department do not have whitespace.,PASS,0,1.98,Passed
+departments,department_id,Ensures department_id value matches column INT64 datatype.,PASS,0,2.76,Passed
+departments,department_id,Ensures department_id is unique. No duplicate.,PASS,0,1.64,Passed
+departments,department_id,Ensures department_id is not null.,PASS,0,1.74,Passed
+order_products__prior,add_to_cart_order,Ensures add_to_cart_order value matches column INT64 datatype.,PASS,0,2.23,Passed
+order_products__prior,add_to_cart_order,Ensures add_to_cart_order is not null.,PASS,0,1.58,Passed
+order_products__prior,order_id,Ensures order_id value matches column INT64 datatype.,PASS,0,2.32,Passed
+order_products__prior,order_id,Ensures order_id is not null.,PASS,0,1.88,Passed
+order_products__prior,product_id,Ensures product_id value matches column INT64 datatype.,PASS,0,2.44,Passed
+order_products__prior,product_id,Ensures product_id is not null.,PASS,0,1.45,Passed
+order_products__prior,reordered,Ensures reordered value matches column INT64 datatype.,PASS,0,2.57,Passed
+order_products__prior,reordered,Ensures reordered is not null.,PASS,0,1.68,Passed
+order_products__prior,reordered,Ensures reordered only accept value of 0 and 1.,PASS,0,1.48,Passed
+order_products__train,add_to_cart_order,Ensures add_to_cart_order value matches column INT64 datatype.,PASS,0,2.35,Passed
+order_products__train,add_to_cart_order,Ensures add_to_cart_order is not null.,PASS,0,2.07,Passed
+order_products__train,order_id,Ensures order_id value matches column INT64 datatype.,PASS,0,2.01,Passed
+order_products__train,order_id,Ensures order_id is not null.,PASS,0,1.54,Passed
+order_products__train,product_id,Ensures product_id value matches column INT64 datatype.,PASS,0,2.31,Passed
+order_products__train,product_id,Ensures product_id is not null.,PASS,0,1.66,Passed
+order_products__train,reordered,Ensures reordered value matches column INT64 datatype.,PASS,0,2.13,Passed
+order_products__train,reordered,Ensures reordered is not null.,PASS,0,1.53,Passed
+order_products__train,reordered,Ensures reordered only accept value of 0 and 1.,PASS,0,1.48,Passed
+orders,days_since_prior_order,Ensures days_since_prior_order value matches column INT64 datatype.,FAIL,1,2.1,"Got 1 result, configured to fail if != 0"
+orders,days_since_prior_order,Ensures days_since_prior_order only accept value of 0 to 30.,PASS,0,1.4,Passed
+orders,eval_set,Ensures eval_set value matches column STRING datatype.,PASS,0,2.17,Passed
+orders,eval_set,Ensures eval_set is not null.,PASS,0,1.61,Passed
+orders,eval_set,"Ensures eval_set only accept value of prior, train and test.",PASS,0,1.52,Passed
+orders,order_dow,Ensures order_dow value matches column INT64 datatype.,PASS,0,2.08,Passed
+orders,order_dow,Ensures order_dow is not null.,PASS,0,1.49,Passed
+orders,order_dow,Ensures order_dow only accept value of 0 to 6.,PASS,0,1.48,Passed
+orders,order_hour_of_day,Ensures order_hour_of_day value matches column INT64 datatype.,PASS,0,2.15,Passed
+orders,order_hour_of_day,Ensures order_hour_of_day is not null.,PASS,0,1.43,Passed
+orders,order_hour_of_day,Ensures order_hour_of_day only accept value of 0 to 23.,PASS,0,1.62,Passed
+orders,order_id,Ensures order_id value matches column INT64 datatype.,PASS,0,2.73,Passed
+orders,order_id,Ensures order_id is unique. No duplicate.,PASS,0,1.82,Passed
+orders,order_id,Ensures order_id is not null.,PASS,0,1.47,Passed
+orders,order_number,Ensures order_number value matches column INT64 datatype.,PASS,0,1.98,Passed
+orders,order_number,Ensures order_number is not null.,PASS,0,2.51,Passed
+orders,user_id,Ensures user_id value matches column INT64 datatype.,PASS,0,2.45,Passed
+orders,user_id,Ensures user_id is not null.,PASS,0,1.52,Passed
+products,aisle_id,Ensures aisle_id value matches column INT64 datatype.,PASS,0,1.97,Passed
+products,aisle_id,Ensures aisle_id is not null.,PASS,0,1.65,Passed
+products,department_id,Ensures department_id value matches column INT64 datatype.,PASS,0,2.26,Passed
+products,department_id,Ensures department_id is not null.,PASS,0,1.65,Passed
+products,product_id,Ensures product_id value matches column INT64 datatype.,PASS,0,2.08,Passed
+products,product_id,Ensures product_id is unique. No duplicate.,PASS,0,1.56,Passed
+products,product_id,Ensures product_id is not null,PASS,0,1.46,Passed
+products,product_name,Ensures product_name value matches column STRING datatype.,PASS,0,2.14,Passed
+products,product_name,Ensures product_name is unique. No duplicate.,PASS,0,1.75,Passed
+products,product_name,Ensures product_name is not null.,PASS,0,1.53,Passed
+products,product_name,Ensures product_name does not contain any backslashes (\).,FAIL,120,1.49,"Got 120 results, configured to fail if != 0"
+products,product_name,"Ensures product_name does not start with and end with a double quote ("").",PASS,0,1.51,Passed
+products,product_name,Ensures product_name is not an empty string.,PASS,0,1.86,Passed
+products,product_name,Ensures product_name do not have whitespace.,FAIL,4,1.51,"Got 4 results, configured to fail if != 0"
+products,product_name,Ensures product_name is in Title Capitalized.,FAIL,5364,1.75,"Got 5364 results, configured to fail if != 0"
