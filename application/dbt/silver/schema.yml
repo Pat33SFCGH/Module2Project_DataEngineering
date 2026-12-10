@@ -1,0 +1,58 @@
+version: 2
+
+models:
+  - name: departments
+    description: "Cleaned and deduplicated Instacart departments table"
+    columns:
+      - name: department_id
+        description: "Primary key for departments"
+        tests:
+          - unique
+          - not_null
+      - name: department
+        description: "No duplicate department description"
+        tests:
+          - unique
+          - not_null
+
+  - name: aisles
+    description: "Cleaned and deduplicated Instacart aisles table"
+    columns:
+      - name: aisle_id
+        description: "Primary key for aisles"
+        tests:
+          - unique
+          - not_null
+      - name: aisle
+        description: "No duplicate aisle description"
+        tests:
+          - unique
+          - not_null
+
+  - name: products
+    description: "Cleaned and deduplicated Instacart products table"
+    columns:
+      - name: product_id
+        description: "Primary key for products"
+        tests:
+          - unique
+          - not_null
+      - name: product_name
+        description: "No duplicate product description"
+        tests:
+          - unique
+          - not_null
+      - name: aisle_id
+        description: "Foriegn Relationship to aisles table"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('aisles')
+              field: aisle_id
+      - name: department_id
+        description: "Foriegn Relationship to departments table"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('departments')
+              field: department_id
