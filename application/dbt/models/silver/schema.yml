@@ -1,0 +1,172 @@
+version: 2
+
+models:
+  - name: departments
+    description: "Cleaned and deduplicated Instacart departments table"
+    columns:
+      - name: department_id
+        description: "Primary key for departments"
+        tests:
+          - unique:
+              description: "Ensures every department_id appear onces."
+          - not_null:
+              desription: "Ensures no department_id is missing a primary identifier."
+      - name: department
+        description: "No duplicate department description"
+        tests:
+          - unique:
+              description: "Ensures every department appear onces."
+          - not_null:
+              description: "Ensures no department has a empty value."
+
+  - name: aisles
+    description: "Cleaned and deduplicated Instacart aisles table"
+    columns:
+      - name: aisle_id
+        description: "Primary key for aisles"
+        tests:
+          - unique:
+              description: "Ensures every aisle_id appear onces."
+          - not_null:
+              description: "Ensures no aisle_id is missing a primary identifier."
+      - name: aisle
+        description: "No duplicate aisle description"
+        tests:
+          - unique:
+              description: "Ensures every aisle appear onces."
+          - not_null:
+              description: "Ensures no aisle has a empty value."
+
+  - name: products
+    description: "Cleaned and deduplicated Instacart products table"
+    columns:
+      - name: product_id
+        description: "Primary key for products"
+        tests:
+          - unique:
+              description: "Ensures every product_id appear onces."
+          - not_null:
+              description: "Ensures no product_id is missing a primary identifier."
+      - name: product_name
+        description: "No duplicate product description"
+        tests:
+          - unique:
+              description: "Ensures every product_name appear onces."
+          - not_null:
+              description: "Ensures no product_name has a empty value."
+      - name: aisle_id
+        description: "Foriegn Relationship to aisles table"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('aisles')
+              field: aisle_id
+              description: "Validates that every product is mapped to a valid aisle"
+      - name: department_id
+        description: "Foriegn Relationship to departments table"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('departments')
+              field: department_id
+              description: "Validates that every product is mapped to a valid department"
+
+  - name: orders
+    description: "Cleaned and deduplicated Instacart orders table"
+    columns:
+      - name: order_id
+        description: "Primary key for order_id"
+        tests:
+          - unique:
+              description: "Ensures every order_id appear onces."
+          - not_null:
+              description: "Ensures no order_id is missing a primary identifier."
+      - name: user_id
+        description: "Customer Identifier"
+        tests:
+          - not_null:
+              description: "Ensures no user_id has a empty value."
+      - name: eval_set
+        description: "Prior or Train eval set"
+        tests:
+          - not_null:
+              description: "Ensures no eval_set has a empty value."
+      - name: order_number
+        description: "Customer number of order"
+        tests:
+          - not_null:
+              description: "Ensures no order_number has a empty value."
+      - name: order_dow
+        description: "Customer Order day of week"
+        tests:
+          - not_null:
+              description: "Ensures no order_dow has a empty value."
+      - name: order_hour_of_day
+        description: "Customer Order hour of the day"
+        tests:
+          - not_null:
+              description: "Ensures no order_hour_of_day has a empty value."
+  
+  - name: order_products__prior
+    description: "Cleaned and deduplicated Instacart order_products__prior table"
+    columns:
+      - name: order_id
+        description: "Foriegn Relationship to orders table"
+        tests:
+          - not_null:
+              description: "Ensures no order_id has a empty value."
+          - relationships:
+              to: ref('orders')
+              field: order_id
+              description: "Validates that every order product is mapped to a valid orders."
+      - name: product_id
+        description: "Foriegn Relationship to products table"
+        tests:
+          - not_null:
+              description: "Ensures no product_id has a empty value."
+          - relationships:
+              to: ref('products')
+              field: product_id
+              description: "Validates that every order product is mapped to a valid products."
+      - name: add_to_cart_order
+        description: "Add to cart sequence"
+        tests:
+          - not_null:
+              description: "Ensures no add_to_cart_order has a empty value."
+      - name: reordered
+        description: "Reordered product again"
+        tests:
+          - not_null:
+              description: "Ensures no reordered has a empty value."
+
+  - name: order_products__train
+    description: "Cleaned and deduplicated Instacart order_products__prior table"
+    columns:
+      - name: order_id
+        description: "Foriegn Relationship to orders table"
+        tests:
+          - not_null:
+              description: "Ensures no order_id has a empty value."
+          - relationships:
+              to: ref('orders')
+              field: order_id
+              description: "Validates that every order product is mapped to a valid orders."
+      - name: product_id
+        description: "Foriegn Relationship to products table"
+        tests:
+          - not_null:
+              description: "Ensures no product_id has a empty value."
+          - relationships:
+              to: ref('products')
+              field: product_id
+              description: "Validates that every order product is mapped to a valid products."
+      - name: add_to_cart_order
+        description: "Add to cart sequence"
+        tests:
+          - not_null:
+              description: "Ensures no add_to_cart_order has a empty value."
+      - name: reordered
+        description: "Reordered product again"
+        tests:
+          - not_null:
+              description: "Ensures no reordered has a empty value."

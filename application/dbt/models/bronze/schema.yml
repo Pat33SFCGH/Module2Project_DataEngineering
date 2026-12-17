@@ -1,0 +1,388 @@
+version: 2
+
+sources:
+  - name: instacart_bronze
+    database: "{{ env_var('PAT_GCP_PROJECT_ID') }}" # Or dynamically passed via dbt vars
+    schema: "{{ env_var('PAT_BQ_DATASET_BRONZE') }}"
+    tables:
+      - name: departments
+        description: "Bronze Instacart departments lookup table"
+        
+        columns:
+          - name: department_id
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures department_id is not null."
+              - dbt_expectations.expect_column_values_to_be_unique:
+                  description: "Ensures department_id is unique. No duplicate."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures department_id value matches column INT64 datatype."
+
+          - name: department
+            tests:
+              # 1. Check nullable column
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures department is not null."
+              - dbt_expectations.expect_column_values_to_be_unique:
+                  description: "Ensures department is unique. No duplicate."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: STRING
+                  description: "Ensures department value matches column STRING datatype."
+              
+              # 3. Empty/blank string check (e.g., "" or "   ")
+              - dbt_utils.expression_is_true:
+                  expression: "!= ''"
+                  description: "Ensures department is not an empty string."
+              
+              # 4. Whitespace trim check (replaces the regex)
+              - dbt_utils.expression_is_true:
+                  expression: "= TRIM(department)"
+                  description: "Ensures department do not have whitespace."
+
+              # 5. InitCap check (replaces the InitCap regex)
+              - dbt_utils.expression_is_true:
+                  expression: "= INITCAP(department)"
+                  description: "Ensures department is in Title Capitalized."
+
+      - name: aisles
+        description: "Bronze Instacart aisles lookup table"
+        
+        columns:
+          - name: aisle_id
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures aisle_id is not null."
+              - dbt_expectations.expect_column_values_to_be_unique:
+                  description: "Ensures aisle_id is unique. No duplicate."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures aisle_id value matches column INT64 datatype."
+
+          - name: aisle
+            tests:
+              # 1. Check nullable column
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures aisle is not null."
+              - dbt_expectations.expect_column_values_to_be_unique:
+                  description: "Ensures aisle is unique. No duplicate."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: STRING
+                  description: "Ensures aisle value matches column STRING datatype."
+              
+              # 3. Empty/blank string check (e.g., "" or "   ")
+              - dbt_utils.expression_is_true:
+                  expression: "!= ''"
+                  description: "Ensures aisle is not an empty string."
+              
+              # 4. Whitespace trim check (replaces the regex)
+              - dbt_utils.expression_is_true:
+                  expression: "= TRIM(aisle)"
+                  description: "Ensures aisle do not have whitespace."
+
+              # 5. InitCap check (replaces the InitCap regex)
+              - dbt_utils.expression_is_true:
+                  expression: "= INITCAP(aisle)"
+                  description: "Ensures aisle is in Title Capitalized."
+
+      - name: products
+        description: "Bronze Instacart products lookup table"
+        
+        columns:
+          - name: product_id
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures product_id is not null"
+              - dbt_expectations.expect_column_values_to_be_unique:
+                  description: "Ensures product_id is unique. No duplicate."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures product_id value matches column INT64 datatype."
+
+          - name: product_name
+            tests:
+              # 1. Check nullable column
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures product_name is not null."
+              - dbt_expectations.expect_column_values_to_be_unique:
+                  description: "Ensures product_name is unique. No duplicate."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: STRING
+                  description: "Ensures product_name value matches column STRING datatype."
+              
+              # 3. Empty/blank string check (e.g., "" or "   ")
+              - dbt_utils.expression_is_true:
+                  expression: "!= ''"
+                  description: "Ensures product_name is not an empty string."
+              
+              # 4. Whitespace trim check (replaces the regex)
+              - dbt_utils.expression_is_true:
+                  expression: "= TRIM(product_name)"
+                  description: "Ensures product_name do not have whitespace."
+
+              # 5. InitCap check (replaces the InitCap regex)
+              - dbt_utils.expression_is_true:
+                  expression: "= INITCAP(product_name)"
+                  description: "Ensures product_name is in Title Capitalized."
+              
+              # 6. Check for Double Quote "xxxx"
+              - dbt_expectations.expect_column_values_to_not_match_regex:
+                  regex: '^".*"$'
+                  description: "Ensures product_name does not start with and end with a double quote (\")."
+
+              # 7. Check for Forward Slash xxxx\"
+              - dbt_expectations.expect_column_values_to_not_match_regex:
+                  regex: '\\\\'
+                  description: "Ensures product_name does not contain any backslashes (\\)."
+
+          - name: aisle_id
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures aisle_id is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures aisle_id value matches column INT64 datatype."
+
+          - name: department_id
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures department_id is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures department_id value matches column INT64 datatype."
+
+      - name: orders
+        description: "Bronze Instacart orders lookup table"
+        
+        columns:
+          - name: order_id
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures order_id is not null."
+              - dbt_expectations.expect_column_values_to_be_unique:
+                  description: "Ensures order_id is unique. No duplicate."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures order_id value matches column INT64 datatype."
+
+          - name: user_id
+            tests:
+              # 1. Check nullable column
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures user_id is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures user_id value matches column INT64 datatype."
+
+          - name: eval_set
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures eval_set is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: STRING
+                  description: "Ensures eval_set value matches column STRING datatype."
+
+              # 3. Must be in prior, train, test
+              - accepted_values:
+                  values: ['prior', 'train', 'test']
+                  description: "Ensures eval_set only accept value of prior, train and test."
+
+          - name: order_number
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures order_number is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures order_number value matches column INT64 datatype."
+
+          - name: order_dow
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures order_dow is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures order_dow value matches column INT64 datatype."
+
+              # 3. Must be in 0(Sun), 1(Mon), 2(Tue), 3(Wed), 4(Thur), 5(Fri), 6(Sat)
+              - dbt_utils.accepted_range:
+                  min_value: 0
+                  max_value: 6
+                  inclusive: true # Default is true (includes 0 and 6)
+                  description: "Ensures order_dow only accept value of 0 to 6."
+
+          - name: order_hour_of_day
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures order_hour_of_day is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures order_hour_of_day value matches column INT64 datatype."
+
+              # 3. Must be in 0-23
+              - dbt_utils.accepted_range:
+                  min_value: 0
+                  max_value: 23
+                  inclusive: true # Default is true (includes 0 and 23)
+                  description: "Ensures order_hour_of_day only accept value of 0 to 23."
+          
+          - name: days_since_prior_order
+            tests:
+              # 1. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures days_since_prior_order value matches column INT64 datatype."
+
+              # 2. Must be 0 to 30
+              - dbt_utils.accepted_range:
+                  min_value: 0
+                  max_value: 30
+                  inclusive: true # Default is true (includes 0 and 30)
+                  description: "Ensures days_since_prior_order only accept value of 0 to 30."
+
+      - name: order_products__train
+        description: "Bronze Instacart order products train lookup table"
+        
+        columns:
+          - name: order_id
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures order_id is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures order_id value matches column INT64 datatype."
+
+          - name: product_id
+            tests:
+              # 1. Check nullable column
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures product_id is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures product_id value matches column INT64 datatype."
+
+          - name: add_to_cart_order
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures add_to_cart_order is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures add_to_cart_order value matches column INT64 datatype."
+
+          - name: reordered
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures reordered is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures reordered value matches column INT64 datatype."
+
+              # 3. 0 is No. 1 is Yes
+              - dbt_utils.accepted_range:
+                  min_value: 0
+                  max_value: 1
+                  inclusive: true # Default is true (includes 0 and 1)
+                  description: "Ensures reordered only accept value of 0 and 1."
+
+      - name: order_products__prior
+        description: "Bronze Instacart order products prior lookup table"
+        
+        columns:
+          - name: order_id
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures order_id is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures order_id value matches column INT64 datatype."
+
+          - name: product_id
+            tests:
+              # 1. Check nullable column
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures product_id is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures product_id value matches column INT64 datatype."
+
+          - name: add_to_cart_order
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures add_to_cart_order is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures add_to_cart_order value matches column INT64 datatype."
+
+          - name: reordered
+            tests:
+              # 1. Check nullable column & empty strings
+              - dbt_expectations.expect_column_values_to_not_be_null:
+                  description: "Ensures reordered is not null."
+
+              # 2. Check BigQuery datatype
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: INT64
+                  description: "Ensures reordered value matches column INT64 datatype."
+
+              # 3. 0 is No. 1 is Yes
+              - dbt_utils.accepted_range:
+                  min_value: 0
+                  max_value: 1
+                  inclusive: true # Default is true (includes 0 and 1)
+                  description: "Ensures reordered only accept value of 0 and 1."

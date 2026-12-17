@@ -1,0 +1,117 @@
+version: 2
+
+models:
+  - name: fct_order_products
+    description: "Denormalized Gold fact table combining prior and train Instacart order line items with order timing and product hierarchy details."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: order_id
+        data_type: INT64
+        description: "Unique identifier for the order."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every line item is linked to a valid order ID."
+
+      - name: user_id
+        data_type: INT64
+        description: "Unique identifier for the customer who placed the order."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every order line item is attributed to a customer."
+
+      - name: eval_set
+        data_type: STRING
+        description: "Dataset split indicator ('prior' or 'train')."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every row has an evaluation set label."
+          - accepted_values:
+              values: ['prior', 'train']
+              description: "Validates that only 'prior' and 'train' records exist in this Gold table."
+
+      - name: order_number
+        data_type: INT64
+        description: "Sequential order number for the user (1 = first order)."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures sequential order tracking is never missing."
+
+      - name: order_dow
+        data_type: INT64
+        description: "Day of the week the order was placed (0 = Sunday to 6 = Saturday)."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures day of week is always populated."
+
+      - name: order_hour_of_day
+        data_type: INT64
+        description: "Hour of the day the order was placed (00 to 23)."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures order hour is always populated."
+
+      - name: days_since_prior_order
+        data_type: INT64
+        description: "Days elapsed since the customer's previous order (NULL for a user's first order)."
+
+      - name: product_name
+        data_type: STRING
+        description: "Descriptive name of the purchased product."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every line item successfully joined to a product name."
+
+      - name: aisle
+        data_type: STRING
+        description: "Store aisle category name for the product."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every line item successfully joined to an aisle."
+
+      - name: department
+        data_type: STRING
+        description: "High-level store department name for the product."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every line item successfully joined to a department."
+
+      - name: add_to_cart_order
+        data_type: INT64
+        description: "Order sequence in which each product was added to the shopping cart."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures cart sequence is always recorded."
+
+      - name: reordered
+        data_type: INT64
+        description: "Flag indicating if the customer has ordered this product before (1 = yes, 0 = no)."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures reorder flag is never null."
+          - accepted_values:
+              values: [0, 1]
+              description: "Validates that reordered only contains binary 0 or 1 values."
