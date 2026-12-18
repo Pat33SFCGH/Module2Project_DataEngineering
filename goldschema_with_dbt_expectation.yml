@@ -1,0 +1,155 @@
+version: 2
+
+models:
+  - name: fct_order_products
+    description: "Denormalized Gold fact table combining prior and train Instacart order line items with order timing and product hierarchy details."
+    config:
+      contract:
+        enforced: true
+    tests:
+      # Ensures the grain of the fact table is unique per order + cart sequence
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - order_id
+            - add_to_cart_order
+      # Sanity check to ensure the Gold table is never empty
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          min_value: 1
+      # Business logic: a user's first order (order_number = 1) should have NULL days_since_prior_order
+      - dbt_utils.expression_is_true:
+          expression: "order_number > 1 OR days_since_prior_order IS NULL"
+
+    columns:
+      - name: order_id
+        data_type: INT64
+        description: "Unique identifier for the order."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every line item is linked to a valid order ID."
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+
+      - name: user_id
+        data_type: INT64
+        description: "Unique identifier for the customer who placed the order."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every order line item is attributed to a customer."
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+
+      - name: eval_set
+        data_type: STRING
+        description: "Dataset split indicator ('prior' or 'train')."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every row has an evaluation set label."
+          - accepted_values:
+              values: ['prior', 'train']
+              description: "Validates that only 'prior' and 'train' records exist in this Gold table."
+
+      - name: order_number
+        data_type: INT64
+        description: "Sequential order number for the user (1 = first order)."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures sequential order tracking is never missing."
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+
+      - name: order_dow
+        data_type: INT64
+        description: "Day of the week the order was placed (0 = Sunday to 6 = Saturday)."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures day of week is always populated."
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 6
+
+      - name: order_hour_of_day
+        data_type: INT64
+        description: "Hour of the day the order was placed (00 to 23)."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures order hour is always populated."
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 23
+
+      - name: days_since_prior_order
+        data_type: INT64
+        description: "Days elapsed since the customer's previous order (NULL for a user's first order)."
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 30
+              row_condition: "days_since_prior_order is not null"
+
+      - name: product_name
+        data_type: STRING
+        description: "Descriptive name of the purchased product."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every line item successfully joined to a product name."
+          - dbt_expectations.expect_column_value_lengths_to_be_between:
+              min_value: 1
+
+      - name: aisle
+        data_type: STRING
+        description: "Store aisle category name for the product."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every line item successfully joined to an aisle."
+          - dbt_expectations.expect_column_value_lengths_to_be_between:
+              min_value: 1
+
+      - name: department
+        data_type: STRING
+        description: "High-level store department name for the product."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures every line item successfully joined to a department."
+          - dbt_expectations.expect_column_value_lengths_to_be_between:
+              min_value: 1
+
+      - name: add_to_cart_order
+        data_type: INT64
+        description: "Order sequence in which each product was added to the shopping cart."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures cart sequence is always recorded."
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+
+      - name: reordered
+        data_type: INT64
+        description: "Flag indicating if the customer has ordered this product before (1 = yes, 0 = no)."
+        constraints:
+          - type: not_null
+        tests:
+          - not_null:
+              description: "Ensures reorder flag is never null."
+          - accepted_values:
+              values: [0, 1]
+              description: "Validates that reordered only contains binary 0 or 1 values."
