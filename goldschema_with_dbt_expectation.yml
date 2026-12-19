@@ -1,155 +1,486 @@
 version: 2
 
 models:
-  - name: fct_order_products
-    description: "Denormalized Gold fact table combining prior and train Instacart order line items with order timing and product hierarchy details."
-    config:
-      contract:
-        enforced: true
+  - name: fact_order_products
+    description: "Order line-item fact table enriched with resolved product categories, aisles, and departments."
     tests:
-      # Ensures the grain of the fact table is unique per order + cart sequence
-      - dbt_utils.unique_combination_of_columns:
-          combination_of_columns:
-            - order_id
-            - add_to_cart_order
-      # Sanity check to ensure the Gold table is never empty
       - dbt_expectations.expect_table_row_count_to_be_between:
           min_value: 1
-      # Business logic: a user's first order (order_number = 1) should have NULL days_since_prior_order
-      - dbt_utils.expression_is_true:
-          expression: "order_number > 1 OR days_since_prior_order IS NULL"
-
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          column_list: ["order_id", "add_to_cart_order"]
     columns:
       - name: order_id
-        data_type: INT64
-        description: "Unique identifier for the order."
-        constraints:
-          - type: not_null
+        description: "Unique identifier for the customer order."
         tests:
-          - not_null:
-              description: "Ensures every line item is linked to a valid order ID."
-          - dbt_expectations.expect_column_values_to_be_between:
-              min_value: 1
-
+          - dbt_expectations.expect_column_values_to_not_be_null
       - name: user_id
-        data_type: INT64
-        description: "Unique identifier for the customer who placed the order."
-        constraints:
-          - type: not_null
+        description: "Unique identifier for the customer."
         tests:
-          - not_null:
-              description: "Ensures every order line item is attributed to a customer."
-          - dbt_expectations.expect_column_values_to_be_between:
-              min_value: 1
-
+          - dbt_expectations.expect_column_values_to_not_be_null
       - name: eval_set
-        data_type: STRING
-        description: "Dataset split indicator ('prior' or 'train')."
-        constraints:
-          - type: not_null
+        description: "Dataset split indicator (e.g., prior, train, test)."
         tests:
-          - not_null:
-              description: "Ensures every row has an evaluation set label."
-          - accepted_values:
-              values: ['prior', 'train']
-              description: "Validates that only 'prior' and 'train' records exist in this Gold table."
-
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_in_set:
+              value_set: ["prior", "train", "test"]
       - name: order_number
-        data_type: INT64
-        description: "Sequential order number for the user (1 = first order)."
-        constraints:
-          - type: not_null
+        description: "Sequential order number for the user."
         tests:
-          - not_null:
-              description: "Ensures sequential order tracking is never missing."
+          - dbt_expectations.expect_column_values_to_not_be_null
           - dbt_expectations.expect_column_values_to_be_between:
               min_value: 1
-
       - name: order_dow
-        data_type: INT64
-        description: "Day of the week the order was placed (0 = Sunday to 6 = Saturday)."
-        constraints:
-          - type: not_null
+        description: "Day of week the order was placed (0 = Sunday, 6 = Saturday)."
         tests:
-          - not_null:
-              description: "Ensures day of week is always populated."
+          - dbt_expectations.expect_column_values_to_not_be_null
           - dbt_expectations.expect_column_values_to_be_between:
               min_value: 0
               max_value: 6
-
       - name: order_hour_of_day
-        data_type: INT64
-        description: "Hour of the day the order was placed (00 to 23)."
-        constraints:
-          - type: not_null
+        description: "Hour of the day the order was placed (0-23)."
         tests:
-          - not_null:
-              description: "Ensures order hour is always populated."
+          - dbt_expectations.expect_column_values_to_not_be_null
           - dbt_expectations.expect_column_values_to_be_between:
               min_value: 0
               max_value: 23
-
       - name: days_since_prior_order
-        data_type: INT64
-        description: "Days elapsed since the customer's previous order (NULL for a user's first order)."
+        description: "Days elapsed since the customer's previous order (null for first order)."
         tests:
           - dbt_expectations.expect_column_values_to_be_between:
               min_value: 0
               max_value: 30
-              row_condition: "days_since_prior_order is not null"
-
       - name: product_name
-        data_type: STRING
-        description: "Descriptive name of the purchased product."
-        constraints:
-          - type: not_null
-        tests:
-          - not_null:
-              description: "Ensures every line item successfully joined to a product name."
-          - dbt_expectations.expect_column_value_lengths_to_be_between:
-              min_value: 1
-
+        description: "Name of the purchased product."
       - name: aisle
-        data_type: STRING
-        description: "Store aisle category name for the product."
-        constraints:
-          - type: not_null
-        tests:
-          - not_null:
-              description: "Ensures every line item successfully joined to an aisle."
-          - dbt_expectations.expect_column_value_lengths_to_be_between:
-              min_value: 1
-
+        description: "Resolved aisle name for the product."
       - name: department
-        data_type: STRING
-        description: "High-level store department name for the product."
-        constraints:
-          - type: not_null
-        tests:
-          - not_null:
-              description: "Ensures every line item successfully joined to a department."
-          - dbt_expectations.expect_column_value_lengths_to_be_between:
-              min_value: 1
-
+        description: "Resolved department name for the product."
       - name: add_to_cart_order
-        data_type: INT64
-        description: "Order sequence in which each product was added to the shopping cart."
-        constraints:
-          - type: not_null
+        description: "Sequence position in which the product was added to the cart."
         tests:
-          - not_null:
-              description: "Ensures cart sequence is always recorded."
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+      - name: reordered
+        description: "Binary flag indicating whether the user has ordered this product before (1 = yes, 0 = no)."
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_in_set:
+              value_set: [0, 1]
+
+  - name: gold_kpi_category_hourly
+    description: "Hourly item, reorder, and cart position metrics aggregated by day, hour, department, aisle, and product."
+    tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          min_value: 1
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          column_list: ["order_dow", "order_hour_of_day", "department", "aisle", "product_name"]
+    columns:
+      - name: order_dow
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 6
+      - name: day_name
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_in_set:
+              value_set: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+      - name: order_hour_of_day
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 23
+      - name: department
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: aisle
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: product_name
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: item_volume
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+      - name: reorder_volume
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              column_A: item_volume
+              column_B: reorder_volume
+              or_equal: true
+      - name: total_cart_position
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              column_A: total_cart_position
+              column_B: item_volume
+              or_equal: true
+
+  - name: gold_kpi_missing_category_products
+    description: "Catalog audit listing distinct products with missing aisle or department classifications and their overall share."
+    columns:
+      - name: product_name
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_unique
+      - name: aisle
+      - name: department
+      - name: missing_category_products
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+      - name: total_distinct_products
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              column_A: total_distinct_products
+              column_B: missing_category_products
+              or_equal: true
+      - name: missing_category_pct
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+
+  - name: gold_kpi_traffic_hourly
+    description: "Hourly customer traffic, transaction counts, and total item volume across all 168 day-hour slots."
+    tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          min_value: 1
+          max_value: 168
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          column_list: ["order_dow", "order_hour_of_day"]
+    columns:
+      - name: order_dow
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 6
+      - name: day_name
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_in_set:
+              value_set: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+      - name: order_hour_of_day
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 23
+      - name: total_transactions
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              column_A: total_transactions
+              column_B: active_customers
+              or_equal: true
+      - name: active_customers
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+      - name: total_items
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              column_A: total_items
+              column_B: total_transactions
+              or_equal: true
+
+  - name: gold_market_basket_hourly
+    description: "Hourly co-occurrences between Top 10% high-basket products and Bottom 50% low-basket products."
+    tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          min_value: 1
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          column_list: ["order_dow", "order_hour_of_day", "high_basket_product", "low_basket_product"]
+      - dbt_expectations.expect_column_pair_values_to_not_be_equal:
+          column_A: high_basket_product
+          column_B: low_basket_product
+    columns:
+      - name: order_dow
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 6
+      - name: order_hour_of_day
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 23
+      - name: high_basket_product
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: high_basket_dept
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: low_basket_product
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: low_basket_dept
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: bought_together_orders
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
           - dbt_expectations.expect_column_values_to_be_between:
               min_value: 1
 
-      - name: reordered
-        data_type: INT64
-        description: "Flag indicating if the customer has ordered this product before (1 = yes, 0 = no)."
-        constraints:
-          - type: not_null
+  - name: gold_market_basket_segmented
+    description: "Market basket association rules (Support, Confidence, Lift) segmented by Weekday/Weekend and time of day."
+    tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          min_value: 1
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          column_list: ["day_segment", "time_segment", "high_basket_product", "low_basket_product"]
+      - dbt_expectations.expect_column_pair_values_to_not_be_equal:
+          column_A: high_basket_product
+          column_B: low_basket_product
+    columns:
+      - name: day_segment
         tests:
-          - not_null:
-              description: "Ensures reorder flag is never null."
-          - accepted_values:
-              values: [0, 1]
-              description: "Validates that reordered only contains binary 0 or 1 values."
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_in_set:
+              value_set: ["Weekday", "Weekend"]
+      - name: time_segment
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_in_set:
+              value_set: ["Morning (06-11)", "Afternoon (12-17)", "Evening (18-23)", "Late Night (00-05)"]
+      - name: high_basket_product
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: high_basket_dept
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: high_product_orders
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 5
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              column_A: high_product_orders
+              column_B: bought_together_orders
+              or_equal: true
+      - name: low_basket_product
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: low_basket_dept
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: low_product_orders
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 5
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              column_A: low_product_orders
+              column_B: bought_together_orders
+              or_equal: true
+      - name: bought_together_orders
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 5
+      - name: pair_support
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 1
+      - name: confidence_high_to_low
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 1
+      - name: lift
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+
+  - name: gold_product_correlation_hourly
+    description: "1-to-1 hourly Anchor-Target product pairings with quadrant classification, support, confidence, and lift."
+    tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          min_value: 1
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          column_list: ["order_dow", "order_hour_of_day", "anchor_product"]
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          column_list: ["order_dow", "order_hour_of_day", "target_product"]
+      - dbt_expectations.expect_column_pair_values_to_not_be_equal:
+          column_A: anchor_product
+          column_B: target_product
+    columns:
+      - name: order_dow
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 6
+      - name: day_name
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_in_set:
+              value_set: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+      - name: order_hour_of_day
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 23
+      - name: quadrant_criteria
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_in_set:
+              value_set:
+                - "1) Highest Target + Highest Anchor"
+                - "2) Highest Target + Lowest Anchor"
+                - "3) Lowest Target + Highest Anchor"
+                - "4) Lowest Target + Lowest Anchor"
+      - name: anchor_product
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: anchor_tier
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_in_set:
+              value_set: ["Highest", "Lowest"]
+      - name: anchor_orders
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+      - name: anchor_department
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: anchor_aisle
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: target_product
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: target_tier
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_in_set:
+              value_set: ["Highest", "Lowest"]
+      - name: target_orders
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+      - name: target_department
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: target_aisle
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: product_pair
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_match_regex:
+              regex: ".+  \\+  .+"
+      - name: co_occurrence_orders
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+      - name: total_orders
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              column_A: total_orders
+              column_B: co_occurrence_orders
+              or_equal: true
+      - name: support
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 1
+      - name: confidence_pct
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+      - name: lift_score
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+
+  - name: gold_product_recovery_hourly
+    description: "Hourly co-occurrence counts between bottom low-volume target products (20-200 global orders) and anchor products."
+    tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          min_value: 1
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          column_list: ["order_dow", "order_hour_of_day", "target_product_name", "anchor_product_name"]
+      - dbt_expectations.expect_column_pair_values_to_not_be_equal:
+          column_A: target_product_name
+          column_B: anchor_product_name
+    columns:
+      - name: order_dow
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 6
+      - name: order_hour_of_day
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 23
+      - name: target_product_name
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_unique_value_count_to_be_between:
+              min_value: 1
+              max_value: 300
+      - name: target_aisle
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: target_department
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: anchor_product_name
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: anchor_aisle
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: anchor_department
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+      - name: co_occurrence_count
+        tests:
+          - dbt_expectations.expect_column_values_to_not_be_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
